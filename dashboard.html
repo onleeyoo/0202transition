@@ -15,6 +15,7 @@
     :root { --bg:#0f1218; --card:#171b23; --line:#262c38; --grid:#20252f; --tx:#e9ecf3; --mut:#98a0b3; --soft:#1d222c; --t:#a78bfa; --s:#f472b6; --c:#38bdf8; --l:#fb923c; --green:#34c48f; --amber:#f0a83a; --shadow:none; }
   }
   * { box-sizing:border-box; min-width:0; }
+  [hidden] { display:none !important; }
   html { scroll-behavior:smooth; }
   @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
   body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.55 -apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif; -webkit-font-smoothing:antialiased; }
@@ -137,8 +138,21 @@
   .chatEmpty { color:var(--mut); font-size:13px; text-align:center; margin:auto 0; }
 
   /* 설문 */
-  .survey iframe { display:block; width:100%; height:760px; border:1px solid var(--line); border-radius:10px; background:#fff; }
-  @media (max-width:760px) { .survey iframe { height:640px; } }
+  .sv { display:grid; grid-template-columns:minmax(0,220px) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:700px) { .sv { grid-template-columns:1fr; } }
+  .sv .cnt b { display:block; font-size:28px; font-weight:800; letter-spacing:-.5px; font-variant-numeric:tabular-nums; line-height:1.2; }
+  .sv .cnt span { font-size:12px; color:var(--mut); font-weight:600; }
+  .sv .cnt .new { display:inline-block; margin-top:6px; font-size:12px; font-weight:800; color:#fff; background:var(--red); border-radius:999px; padding:2px 10px; }
+  .sv .go { display:inline-block; margin-top:14px; background:var(--t); color:#fff; text-decoration:none; font-weight:700; font-size:13px; border-radius:10px; padding:10px 16px; }
+  .sv .go:hover { filter:brightness(1.08); }
+  .sv ul { list-style:none; margin:0; padding:0; }
+  .sv li { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:13px; }
+  .sv li:first-child { border-top:0; padding-top:0; }
+  .sv li b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sv li .sub { white-space:nowrap; }
+  .sv li.isnew b::after { content:"NEW"; font-size:10px; font-weight:800; color:var(--red); margin-left:6px; }
+  .nb { display:inline-block; min-width:16px; font-size:10px; font-weight:800; color:#fff; background:var(--red); border-radius:999px; padding:0 5px; margin-left:4px; text-align:center; line-height:16px; }
+  .alertbar { display:flex; align-items:center; gap:8px; margin-top:8px; text-decoration:none; font-size:13px; font-weight:700; color:var(--red); background:color-mix(in srgb, var(--red) 9%, var(--card)); border:1px solid color-mix(in srgb, var(--red) 35%, var(--line)); border-radius:10px; padding:8px 12px; }
 </style>
 </head>
 <body>
@@ -157,8 +171,9 @@
       <a href="#sec-trend">30일 추이</a>
       <a href="#sec-pay">최근 결제</a>
       <a href="#sec-chat">커뮤니티 채팅</a>
-      <a href="#sec-survey">사전 설문</a>
+      <a href="#sec-survey">사전 설문<span class="nb" id="svNav" hidden></span></a>
     </nav>
+    <a class="alertbar" id="svAlert" href="#sec-survey" hidden></a>
   </header>
 
   <form class="login" id="login" style="display:none">
@@ -195,9 +210,9 @@
       <div class="card"><div class="chatList" id="chatList"><div class="chatEmpty">불러오는 중…</div></div></div>
     </section>
 
-    <section class="sec survey" id="sec-survey">
-      <div class="sec-t"><h2>자동편집 컨설팅 · 사전 설문 응답</h2><span class="sub"><a href="https://form.0202production.com/auto-edit/admin/" target="_blank" rel="noopener">새 창으로 열기 →</a></span></div>
-      <iframe id="surveyFrame" title="사전 설문 응답" loading="lazy"></iframe>
+    <section class="sec" id="sec-survey">
+      <div class="sec-t"><h2>자동편집 컨설팅 · 사전 설문 응답</h2><span class="sub">새 응답은 1분마다 확인</span></div>
+      <div class="card" id="survey"><div class="empty">불러오는 중…</div></div>
     </section>
   </main>
 </div>
@@ -245,17 +260,18 @@
     setTimeout(() => $("key").focus(), 0);
   }
 
-  let timer = null, stats = {}, buyers = null;
+  let timer = null, stats = {}, buyers = null, survey = null;
   async function load(k, quiet) {
     if (!quiet) $("msg").textContent = "불러오는 중…";
     let res;
-    try { res = await Promise.all([...SVCS.map(s => rpc(s.rpc, k).catch(() => null)), rpc("t0202_admin_buyers", k).catch(() => null)]); }
+    try { res = await Promise.all([...SVCS.map(s => rpc(s.rpc, k).catch(() => null)), rpc("t0202_admin_buyers", k).catch(() => null), rpc("survey0202_admin_summary", k).catch(() => null)]); }
     catch (e) { if (!quiet) showLogin("서버에 연결하지 못했어요"); return; }
     if (res.every(r => !r)) { if (!quiet) showLogin("서버에 연결하지 못했어요"); else $("upd").textContent = "연결이 끊겼어요 · 잠시 후 다시 시도해요"; schedule(k); return; }
     if (res.every(r => !r || !r.ok)) { setKey(null); return showLogin("키가 맞지 않아요"); }
     setKey(k);
     SVCS.forEach((s, i) => { stats[s.id] = res[i] && res[i].ok ? res[i].j : null; });
     const b = res[SVCS.length]; buyers = b && b.ok ? b.j : null;
+    const sv = res[SVCS.length + 1]; survey = sv && sv.ok ? sv.j : null;
     $("msg").textContent = ""; $("login").style.display = "none"; $("dash").style.display = "block";
     $("logout").style.display = $("refresh").style.display = "inline-block"; $("nav").style.display = "flex";
     render();
@@ -414,10 +430,34 @@
   setInterval(pullChat, 3000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pullChat(); });
 
-  // 자동편집 사전 설문 — form.0202production.com 어드민을 그대로 띄움 (로그인은 0202 데스크 계정, 처음 한 번)
-  function showSurvey() { const f = $("surveyFrame"); if (!f.src) f.src = "https://form.0202production.com/auto-edit/admin/"; }
+  // 자동편집 사전 설문 — 신규 건수만 여기서 알려주고, 응답 내용은 form 어드민 페이지에서 봄
+  // "신규" = 마지막으로 '응답 보러 가기'를 누른 뒤 들어온 응답 (이 브라우저 기준)
+  const SV_URL = "https://form.0202production.com/auto-edit/admin/", LS_SV = "0202dash.surveySeen";
+  const svSeen = () => { try { return Number(localStorage.getItem(LS_SV) || 0); } catch (e) { return 0; } };
+  function renderSurvey() {
+    const box = $("survey"), nav = $("svNav"), al = $("svAlert");
+    if (!survey) { box.innerHTML = '<div class="err">불러오지 못했어요</div> <a class="go" style="display:inline-block;margin-top:10px;color:var(--t);font-weight:700" href="' + SV_URL + '" target="_blank" rel="noopener">응답 페이지 열기 →</a>'; nav.hidden = al.hidden = true; return; }
+    const seen = svSeen(), R = survey.recent || [];
+    const isNew = r => new Date(r.at).getTime() > seen;
+    const nNew = R.filter(isNew).length;
+    const kd = t => { const k = kst(t); return (k.getUTCMonth() + 1) + "." + k.getUTCDate() + " " + p2(k.getUTCHours()) + ":" + p2(k.getUTCMinutes()); };
+    box.innerHTML = '<div class="sv"><div class="cnt"><span>전체 응답</span><b>' + fmt(survey.total) + '건</b>' +
+      (nNew ? '<span class="new">신규 ' + fmt(nNew) + '건</span>' : '<div class="sub" style="margin-top:6px">새 응답 없음</div>') +
+      '<br><a class="go" id="svGo" href="' + SV_URL + '" target="_blank" rel="noopener">응답 보러 가기 →</a></div>' +
+      (R.length ? '<ul>' + R.slice(0, 6).map(r => '<li class="' + (isNew(r) ? "isnew" : "") + '"><b>' + esc(r.name || "이름 없음") + '</b><span class="sub">' + esc((ago(r.at) ? ago(r.at) + " · " : "") + kd(r.at)) + '</span></li>').join("") + '</ul>'
+        : '<div class="empty">아직 들어온 응답이 없어요</div>') + '</div>';
+    nav.hidden = !nNew; nav.textContent = nNew;
+    al.hidden = !nNew; al.textContent = "🔔 새 사전 설문 응답 " + fmt(nNew) + "건 — " + R.filter(isNew).slice(0, 3).map(r => r.name || "이름 없음").join(", ") + (nNew > 3 ? " 외" : "");
+    document.title = (nNew ? "(" + nNew + ") " : "") + "0202 통합 대시보드";
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest || !e.target.closest("#svGo")) return;
+    const top = survey && survey.recent && survey.recent[0] ? new Date(survey.recent[0].at).getTime() : Date.now();
+    try { localStorage.setItem(LS_SV, String(Math.max(top, svSeen()))); } catch (err) {}
+    renderSurvey();
+  });
 
-  function render() { showSurvey(); renderMoney(); renderSvcs(); renderPays(); drawChart(); pullChat(); }
+  function render() { renderSurvey(); renderMoney(); renderSvcs(); renderPays(); drawChart(); pullChat(); }
 
   /* 툴팁 — 마우스는 올리면, 터치는 누르면 */
   const tip = $("tip"); let tipT = null;
