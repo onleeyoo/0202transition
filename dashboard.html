@@ -7,93 +7,159 @@
 <title>0202 통합 대시보드</title>
 <style>
   :root {
-    --bg:#f4f6fb; --card:#fff; --line:#e6e9f2; --grid:#eef0f6; --tx:#1d2330; --mut:#7b8396;
-    --t:#8b5cf6; --s:#ec4899; --c:#0ea5e9; --l:#f97316; --green:#22b07d; --red:#e5534b; --amber:#f0a83a;
+    --bg:#f4f6fb; --card:#fff; --line:#e6e9f2; --grid:#eef0f6; --tx:#1d2330; --mut:#666e82; --soft:#f6f7fb;
+    --t:#8b5cf6; --s:#ec4899; --c:#0ea5e9; --l:#f97316; --green:#1f9d70; --red:#e5534b; --amber:#c97d12;
     --shadow:0 1px 2px rgba(20,30,60,.05),0 6px 20px rgba(20,30,60,.05);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0f1218; --card:#171b23; --line:#262c38; --grid:#20252f; --tx:#e9ecf3; --mut:#8c93a5; --t:#a78bfa; --s:#f472b6; --c:#38bdf8; --l:#fb923c; --shadow:none; }
+    :root { --bg:#0f1218; --card:#171b23; --line:#262c38; --grid:#20252f; --tx:#e9ecf3; --mut:#98a0b3; --soft:#1d222c; --t:#a78bfa; --s:#f472b6; --c:#38bdf8; --l:#fb923c; --green:#34c48f; --amber:#f0a83a; --shadow:none; }
   }
   * { box-sizing:border-box; min-width:0; }
-  body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.5 -apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif; -webkit-font-smoothing:antialiased; }
-  .wrap { max-width:1240px; margin:0 auto; padding:28px 16px 56px; }
-  .top { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
-  h1 { font-size:22px; margin:0; letter-spacing:-.3px; }
-  h2 { font-size:15px; margin:0 0 12px; }
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.55 -apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 16px 64px; }
+  h1 { font-size:20px; margin:0; letter-spacing:-.3px; }
+  h2 { font-size:15px; margin:0; }
   .sub { color:var(--mut); font-size:12px; }
   button { font:inherit; cursor:pointer; }
-  .ghost { background:transparent; border:1px solid var(--line); color:var(--mut); border-radius:8px; padding:6px 10px; font-size:12px; }
-  .login { display:flex; gap:8px; margin:60px auto; max-width:420px; }
+  a { color:inherit; }
+
+  /* 상단 고정 바 */
+  .bar { position:sticky; top:0; z-index:5; background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid transparent; margin:0 -16px 8px; padding:14px 16px 10px; }
+  .bar.scrolled { border-bottom-color:var(--line); }
+  .bar .row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .bar .acts { display:flex; gap:6px; }
+  .ghost { background:var(--card); border:1px solid var(--line); color:var(--tx); border-radius:8px; padding:6px 11px; font-size:12px; }
+  .ghost:hover { border-color:var(--mut); }
+  .ghost:disabled { opacity:.55; cursor:default; }
+  @media (max-width:600px) {
+    .bar { padding:10px 16px 8px; }
+    .bar .row { flex-wrap:nowrap; align-items:flex-start; }
+    h1 { font-size:17px; }
+    .bar .sub { font-size:11px; }
+    #refresh .tx { display:none; }
+    .nav { margin-top:8px; }
+  }
+  .nav { display:flex; gap:6px; margin-top:10px; overflow-x:auto; scrollbar-width:none; }
+  .nav::-webkit-scrollbar { display:none; }
+  .nav a { flex:none; text-decoration:none; font-size:12px; font-weight:600; color:var(--mut); background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 12px; }
+  .nav a:hover, .nav a.on { color:var(--tx); border-color:var(--tx); }
+
+  .login { display:flex; gap:8px; margin:60px auto 8px; max-width:420px; }
   .login input { flex:1; background:var(--card); border:1px solid var(--line); color:var(--tx); border-radius:10px; padding:11px 12px; font-size:16px; }
   .login button { background:var(--t); color:#fff; border:0; border-radius:10px; padding:0 18px; font-weight:700; }
   .msg { color:var(--red); text-align:center; font-size:13px; min-height:20px; }
+  .msg:empty { display:none; }
+
+  /* 섹션 */
+  .sec { scroll-margin-top:110px; margin-top:22px; }
+  .sec-t { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:0 2px 10px; flex-wrap:wrap; }
+  .sec-t h2 { font-size:16px; letter-spacing:-.2px; }
+  .sec-t .sub a { color:var(--t); text-decoration:none; font-weight:600; }
+  .sec-t .sub a:hover { text-decoration:underline; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:var(--shadow); }
-  .money { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+
+  /* 매출 KPI */
+  .money { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
   @media (max-width:760px) { .money { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  .kpi span { color:var(--mut); font-size:12px; }
-  .kpi b { display:block; font-size:clamp(20px,3vw,28px); font-weight:800; letter-spacing:-.5px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .kpi small { color:var(--mut); font-size:11px; }
-  .svcs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+  .kpi { display:block; text-decoration:none; }
+  .kpi span { color:var(--mut); font-size:12px; font-weight:600; }
+  .kpi b { display:block; font-size:clamp(20px,3vw,28px); font-weight:800; letter-spacing:-.5px; font-variant-numeric:tabular-nums; white-space:nowrap; margin:2px 0; }
+  .kpi small { color:var(--mut); font-size:12px; }
+  a.kpi:hover { border-color:var(--mut); }
+  .kpi.alert { border-color:color-mix(in srgb, var(--amber) 55%, var(--line)); background:color-mix(in srgb, var(--amber) 7%, var(--card)); }
+  .kpi.alert b { color:var(--amber); }
+  .up { color:var(--green); } .down { color:var(--red); }
+
+  /* 서비스 카드 */
+  .svcs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
   @media (max-width:1100px) { .svcs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media (max-width:600px) { .svcs { grid-template-columns:1fr; } }
-  .svc { border-top:4px solid var(--k); }
-  .svc .hd { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
-  .svc .hd b { font-size:16px; }
+  .svc { border-top:4px solid var(--k); display:flex; flex-direction:column; }
+  .svc .hd { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+  .svc .hd b { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .live { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--mut); white-space:nowrap; }
-  .dot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 3px rgba(34,176,125,.18); animation:pulse 1.6s infinite; }
-  .dot.off { background:var(--mut); box-shadow:none; animation:none; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 3px rgba(34,176,125,.18); animation:pulse 1.6s infinite; flex:none; }
+  .dot.off { background:var(--mut); box-shadow:none; animation:none; opacity:.6; }
   @keyframes pulse { 50% { opacity:.35; } }
   @media (prefers-reduced-motion:reduce) { .dot { animation:none; } }
-  .nums { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; text-align:center; }
-  .nums div { background:var(--bg); border-radius:10px; padding:8px 4px; }
-  .nums b { display:block; font-size:18px; font-variant-numeric:tabular-nums; }
-  .nums span { font-size:11px; color:var(--mut); }
-  .spark { display:flex; align-items:flex-end; gap:2px; height:46px; margin:12px 0 8px; }
-  .spark i { flex:1; background:var(--k); opacity:.75; border-radius:2px 2px 0 0; min-height:2px; }
+  .today { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .today b { font-size:30px; font-weight:800; letter-spacing:-.5px; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .today span { font-size:12px; color:var(--mut); }
+  .today em { font-style:normal; font-size:12px; font-weight:700; }
+  .meta { font-size:12px; color:var(--mut); margin-top:2px; }
+  .nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; text-align:center; margin-top:12px; }
+  .nums div { background:var(--soft); border-radius:10px; padding:7px 4px; }
+  .nums b { display:block; font-size:16px; font-variant-numeric:tabular-nums; }
+  .nums span { font-size:11.5px; color:var(--mut); }
+  .spark { display:flex; align-items:flex-end; gap:2px; height:44px; margin:14px 0 3px; }
+  .spark i { flex:1; background:var(--k); opacity:.55; border-radius:2px 2px 0 0; min-height:2px; }
   .spark i:last-child { opacity:1; }
-  .links { display:flex; gap:8px; flex-wrap:wrap; }
-  .links a { font-size:12px; color:var(--k); text-decoration:none; border:1px solid var(--line); border-radius:8px; padding:5px 9px; }
+  .spark i:hover { opacity:1; }
+  .sparkx { display:flex; justify-content:space-between; font-size:11px; color:var(--mut); margin-bottom:12px; }
+  .links { display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; }
+  .links a { font-size:12px; font-weight:600; color:var(--k); text-decoration:none; border:1px solid var(--line); border-radius:8px; padding:5px 9px; }
   .links a:hover { border-color:var(--k); }
+
+  /* 추이 + 결제 */
   .row2 { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:12px; }
   @media (max-width:900px) { .row2 { grid-template-columns:1fr; } }
-  .fig { position:relative; height:260px; }
+  .row2 .sec { margin-top:0; }
+  .fig { position:relative; height:260px; touch-action:pan-y; }
   .fig svg { position:absolute; inset:0; width:100%; height:100%; }
-  .legend { display:flex; gap:14px; font-size:12px; color:var(--mut); margin-bottom:6px; flex-wrap:wrap; }
-  .legend i { display:inline-block; width:10px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px; }
-  .pay { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:13px; }
-  .pay:first-of-type { border-top:0; }
-  .pay .em { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .legend { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .legend button { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--tx); background:var(--soft); border:1px solid var(--line); border-radius:999px; padding:3px 10px; }
+  .legend button i { width:10px; height:10px; border-radius:50%; background:var(--k); }
+  .legend button[aria-pressed="false"] { color:var(--mut); background:transparent; text-decoration:line-through; }
+  .legend button[aria-pressed="false"] i { background:transparent; border:2px solid var(--k); }
+  .pay { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); font-size:13px; }
+  .pay:first-child { border-top:0; padding-top:0; }
+  .pay .em { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
   .pay .r { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .warn { color:var(--amber); }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:5px; padding:0 6px; margin-left:4px; }
+  .tag.am { color:var(--amber); background:color-mix(in srgb, var(--amber) 14%, transparent); }
   .err { color:var(--red); font-size:12px; }
-  #tip { position:fixed; display:none; background:var(--tx); color:var(--bg); font-size:12px; padding:4px 8px; border-radius:6px; pointer-events:none; white-space:nowrap; z-index:9; }
-  .chat { margin-top:12px; }
-  .chat .hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
-  .chat .hd h2 { margin:0; }
-  .chatList { height:420px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px; }
+  .empty { color:var(--mut); font-size:13px; padding:18px 0; text-align:center; }
+  #tip { position:fixed; display:none; background:var(--tx); color:var(--bg); font-size:12px; line-height:1.55; padding:6px 9px; border-radius:7px; pointer-events:none; white-space:pre; z-index:9; box-shadow:0 4px 14px rgba(0,0,0,.18); }
+
+  /* 채팅 */
+  .chatList { height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding-right:4px; }
   .chatList > .cm:first-child { margin-top:auto; }
-  .cm { font-size:13px; line-height:1.5; }
+  .cm { font-size:13px; line-height:1.55; }
   .cm .who { font-weight:700; font-size:12px; }
   .cm .tm { color:var(--mut); font-size:11px; margin-left:6px; font-variant-numeric:tabular-nums; }
   .cm p { margin:1px 0 0 14px; word-break:break-all; white-space:pre-wrap; }
   .cm .cdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:0; }
   .cm .badge { font-size:10px; background:var(--t); color:#fff; border-radius:4px; padding:0 5px; margin-left:4px; font-weight:700; }
   .cm.hid { opacity:.45; }
-  .cm .flag { font-size:10px; color:var(--red); margin-left:6px; }
+  .cm .flag { font-size:10px; color:var(--red); margin-left:6px; font-weight:700; }
   .chatEmpty { color:var(--mut); font-size:13px; text-align:center; margin:auto 0; }
-  .survey { margin-top:12px; }
-  .survey .hd { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
-  .survey .hd h2 { margin:0; }
+
+  /* 설문 */
   .survey iframe { display:block; width:100%; height:760px; border:1px solid var(--line); border-radius:10px; background:#fff; }
   @media (max-width:760px) { .survey iframe { height:640px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
-    <div><h1>0202 통합 대시보드</h1><div class="sub" id="upd">배포한 서비스 한눈에 보기 · 1분마다 새로고침</div></div>
-    <button class="ghost" id="logout" style="display:none">로그아웃</button>
-  </div>
+  <header class="bar" id="bar">
+    <div class="row">
+      <div><h1>0202 통합 대시보드</h1><div class="sub" id="upd">배포한 서비스 한눈에 보기</div></div>
+      <div class="acts">
+        <button class="ghost" id="refresh" style="display:none" title="지금 새로고침">↻<span class="tx"> 새로고침</span></button>
+        <button class="ghost" id="logout" style="display:none">로그아웃</button>
+      </div>
+    </div>
+    <nav class="nav" id="nav" style="display:none">
+      <a href="#sec-money">매출</a>
+      <a href="#sec-svc">서비스별 사용자</a>
+      <a href="#sec-trend">30일 추이</a>
+      <a href="#sec-pay">최근 결제</a>
+      <a href="#sec-chat">커뮤니티 채팅</a>
+      <a href="#sec-survey">사전 설문</a>
+    </nav>
+  </header>
 
   <form class="login" id="login" style="display:none">
     <input id="key" type="password" placeholder="관리자 키" autocomplete="current-password">
@@ -101,43 +167,61 @@
   </form>
   <div class="msg" id="msg"></div>
 
-  <div id="dash" style="display:none">
-    <div class="money" id="money"></div>
-    <div class="svcs" id="svcs"></div>
-    <div class="row2">
-      <div class="card">
-        <h2>최근 30일 일별 사용자</h2>
+  <main id="dash" style="display:none">
+    <section class="sec" id="sec-money" style="margin-top:8px">
+      <div class="sec-t"><h2>0202Transition 매출</h2><span class="sub"><a href="buyers.html">결제자 관리 →</a></span></div>
+      <div class="money" id="money"></div>
+    </section>
+
+    <section class="sec" id="sec-svc">
+      <div class="sec-t"><h2>서비스별 사용자</h2><span class="sub">오늘 기준 · 막대는 최근 30일</span></div>
+      <div class="svcs" id="svcs"></div>
+    </section>
+
+    <div class="row2 sec">
+      <section class="card sec" id="sec-trend">
+        <div class="sec-t" style="margin:0 0 8px"><h2>최근 30일 일별 사용자</h2><span class="sub">이름을 눌러 켜고 끄기</span></div>
         <div class="legend" id="legend"></div>
-        <div class="fig"><svg id="chart"></svg></div>
-      </div>
-      <div class="card">
-        <h2>최근 결제 · 0202Transition</h2>
+        <div class="fig" id="fig"><svg id="chart"></svg></div>
+      </section>
+      <section class="card sec" id="sec-pay">
+        <div class="sec-t" style="margin:0 0 12px"><h2>최근 결제</h2><span class="sub">0202Transition</span></div>
         <div id="pays"></div>
-      </div>
+      </section>
     </div>
-    <div class="card chat">
-      <div class="hd"><h2>0202Transition 커뮤니티 채팅</h2><span class="live" id="chatLive"><i class="dot"></i>3초마다 새로고침</span></div>
-      <div class="chatList" id="chatList"><div class="chatEmpty">불러오는 중…</div></div>
-    </div>
-    <div class="card survey">
-      <div class="hd"><h2>자동편집 컨설팅 · 사전 설문 응답</h2><div class="links" style="--k:var(--t)"><a href="https://form.0202production.com/auto-edit/admin/" target="_blank" rel="noopener">새 창으로 열기 →</a></div></div>
+
+    <section class="sec" id="sec-chat">
+      <div class="sec-t"><h2>0202Transition 커뮤니티 채팅</h2><span class="live" id="chatLive"><i class="dot"></i>3초마다 새로고침</span></div>
+      <div class="card"><div class="chatList" id="chatList"><div class="chatEmpty">불러오는 중…</div></div></div>
+    </section>
+
+    <section class="sec survey" id="sec-survey">
+      <div class="sec-t"><h2>자동편집 컨설팅 · 사전 설문 응답</h2><span class="sub"><a href="https://form.0202production.com/auto-edit/admin/" target="_blank" rel="noopener">새 창으로 열기 →</a></span></div>
       <iframe id="surveyFrame" title="사전 설문 응답" loading="lazy"></iframe>
-    </div>
-  </div>
+    </section>
+  </main>
 </div>
 <div id="tip"></div>
 <script>
 {
   const SB_URL = "https://dmpfjmcxnvslzsjvhmjh.supabase.co";
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRtcGZqbWN4bnZzbHpzanZobWpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyMjc3NzUsImV4cCI6MjEwODgwMzc3NX0.LIh4M34bh-xchA8EJi_uShDt0ThVDo5fQKxKD11rkGs";
-  const LS = "0202stats.key";
+  const LS = "0202stats.key", LS_HIDE = "0202dash.hidden";
   const $ = id => document.getElementById(id);
   const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const fmt = n => Number(n || 0).toLocaleString("ko-KR");
   const getKey = () => { try { return localStorage.getItem(LS); } catch (e) { return null; } };
   const setKey = k => { try { k ? localStorage.setItem(LS, k) : localStorage.removeItem(LS); } catch (e) {} };
+  const kst = t => new Date(new Date(t).getTime() + 9 * 3600e3);
+  const p2 = n => ("0" + n).slice(-2);
+  const md = s => s.slice(5).replace("-", ".").replace(/^0/, "").replace(".0", ".");
+  const ago = t => {
+    const m = Math.floor((Date.now() - new Date(t).getTime()) / 60000);
+    if (m < 1) return "방금"; if (m < 60) return m + "분 전"; if (m < 1440) return Math.floor(m / 60) + "시간 전";
+    if (m < 1440 * 30) return Math.floor(m / 1440) + "일 전"; return "";
+  };
 
-  // 서비스 목록 — 새 서비스는 여기에 한 줄 추가
+  // 서비스 목록 — 새 서비스는 여기에 한 줄 추가 (unit: 설치형이면 "설치", 웹사이트면 "방문자")
   const SVCS = [
     { id:"t", name:"0202Transition", rpc:"t0202_stats", color:"--t", unit:"설치",
       links:[["사용 통계","stats.html"],["결제자 관리","buyers.html"]] },
@@ -147,13 +231,19 @@
     { id:"l", name:"링크페이지 (contact)", rpc:"l0202_stats", color:"--l", unit:"방문자",
       links:[["방문 통계","contact-stats.html"],["사이트","https://contact.0202production.com/"]] }
   ];
+  const isApp = s => s.unit === "설치";
 
   const rpc = (name, k) => fetch(SB_URL + "/rest/v1/rpc/" + name, {
     method:"POST", headers:{ "Content-Type":"application/json", apikey:SB_KEY, Authorization:"Bearer " + SB_KEY },
     body:JSON.stringify({ p_key:k })
   }).then(r => r.json().then(j => ({ ok:r.ok, j })));
 
-  function showLogin(m) { $("login").style.display = "flex"; $("dash").style.display = "none"; $("logout").style.display = "none"; $("msg").textContent = m || ""; }
+  function showLogin(m) {
+    $("login").style.display = "flex"; $("dash").style.display = "none";
+    $("logout").style.display = $("refresh").style.display = $("nav").style.display = "none";
+    $("msg").textContent = m || ""; $("upd").textContent = "배포한 서비스 한눈에 보기";
+    setTimeout(() => $("key").focus(), 0);
+  }
 
   let timer = null, stats = {}, buyers = null;
   async function load(k, quiet) {
@@ -161,77 +251,115 @@
     let res;
     try { res = await Promise.all([...SVCS.map(s => rpc(s.rpc, k).catch(() => null)), rpc("t0202_admin_buyers", k).catch(() => null)]); }
     catch (e) { if (!quiet) showLogin("서버에 연결하지 못했어요"); return; }
-    if (res.every(r => !r)) { if (!quiet) showLogin("서버에 연결하지 못했어요"); return; }
+    if (res.every(r => !r)) { if (!quiet) showLogin("서버에 연결하지 못했어요"); else $("upd").textContent = "연결이 끊겼어요 · 잠시 후 다시 시도해요"; schedule(k); return; }
     if (res.every(r => !r || !r.ok)) { setKey(null); return showLogin("키가 맞지 않아요"); }
     setKey(k);
     SVCS.forEach((s, i) => { stats[s.id] = res[i] && res[i].ok ? res[i].j : null; });
     const b = res[SVCS.length]; buyers = b && b.ok ? b.j : null;
-    $("msg").textContent = ""; $("login").style.display = "none"; $("dash").style.display = "block"; $("logout").style.display = "inline-block";
+    $("msg").textContent = ""; $("login").style.display = "none"; $("dash").style.display = "block";
+    $("logout").style.display = $("refresh").style.display = "inline-block"; $("nav").style.display = "flex";
     render();
-    const now = new Date(Date.now() + 9 * 3600e3);
-    $("upd").textContent = "마지막 업데이트 " + ("0" + now.getUTCHours()).slice(-2) + ":" + ("0" + now.getUTCMinutes()).slice(-2) + " · 1분마다 새로고침";
-    clearTimeout(timer); timer = setTimeout(() => load(k, true), 60000);
+    const now = kst(Date.now());
+    $("upd").textContent = "마지막 업데이트 " + p2(now.getUTCHours()) + ":" + p2(now.getUTCMinutes()) + " · 1분마다 자동 새로고침";
+    schedule(k);
   }
+  function schedule(k) { clearTimeout(timer); timer = setTimeout(() => load(k, true), 60000); }
 
-  function kstMonth(s) { const d = new Date(new Date(s).getTime() + 9 * 3600e3); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  function kstMonth(t) { const d = kst(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
 
   function renderMoney() {
     const box = $("money");
     if (!buyers) { box.innerHTML = '<div class="card kpi"><span>결제</span><b>–</b><small class="err">불러오지 못했어요</small></div>'; return; }
     const B = buyers.buyers || [], thisM = kstMonth(Date.now());
-    let total = 0, month = 0, monthN = 0, pending = 0, soon = 0;
+    let total = 0, month = 0, monthN = 0, last = 0, pending = 0, soon = 0;
     B.forEach(b => {
       total += Number(b.amount || 0);
-      (b.orders || []).forEach(o => { if (o.paid && kstMonth(o.paid) === thisM) { month += Number(o.amount || 0); monthN++; } });
+      (b.orders || []).forEach(o => {
+        if (!o.paid) return; const m = kstMonth(o.paid);
+        if (m === thisM) { month += Number(o.amount || 0); monthN++; } else if (m === thisM - 1) last += Number(o.amount || 0);
+      });
       if (!b.signed_in || b.pending) pending++;
       if (b.days_left != null && b.days_left <= 30) soon++;
     });
-    const items = [
-      ["누적 결제 금액", fmt(total) + "원", "결제자 " + fmt(B.length) + "명"],
-      ["이번 달 결제", fmt(month) + "원", fmt(monthN) + "건"],
-      ["체험 중 / 가입자", fmt(buyers.trials) + " / " + fmt(buyers.signed_up), "7일 무료 체험 진행 중"],
-      ["확인 필요", fmt(pending + soon) + "명", '<span class="' + (pending ? "warn" : "") + '">로그인 전 ' + fmt(pending) + '</span> · 30일 내 만료 ' + fmt(soon)]
-    ];
-    box.innerHTML = items.map(([l, v, s]) => '<div class="card kpi"><span>' + l + '</span><b>' + v + '</b><small>' + s + '</small></div>').join("");
+    const diff = month - last;
+    const cmp = last || month ? ' · 지난달 ' + fmt(last) + '원' : '';
+    const need = pending + soon;
+    const card = (l, v, sm, extra) => '<div class="card kpi' + (extra || "") + '"><span>' + l + '</span><b>' + v + '</b><small>' + sm + '</small></div>';
+    box.innerHTML =
+      card("누적 결제 금액", fmt(total) + "원", "결제자 " + fmt(B.length) + "명") +
+      card("이번 달 결제", fmt(month) + "원", fmt(monthN) + "건" + cmp) +
+      card("무료 체험 중", fmt(buyers.trials) + "명", "가입(로그인) 전체 " + fmt(buyers.signed_up) + "명") +
+      '<a class="card kpi' + (need ? " alert" : "") + '" href="buyers.html' + (pending ? "?f=pending" : soon ? "?f=soon" : "") + '"><span>확인 필요' + (need ? " →" : "") + '</span><b>' + fmt(need) + '명</b><small>로그인 전 ' + fmt(pending) + ' · 30일 내 만료 ' + fmt(soon) + '</small></a>';
   }
 
   function renderSvcs() {
     $("svcs").innerHTML = SVCS.map(s => {
-      const d = stats[s.id], links = s.links.map(([t, u]) => '<a href="' + esc(u) + '">' + t + ' →</a>').join("");
-      if (!d) return '<div class="card svc" style="--k:var(' + s.color + ')"><div class="hd"><b>' + s.name + '</b></div><div class="err">불러오지 못했어요</div><div class="links" style="margin-top:10px">' + links + '</div></div>';
+      const d = stats[s.id], links = s.links.map(([t, u]) => '<a href="' + esc(u) + '"' + (/^https?:/.test(u) ? ' target="_blank" rel="noopener"' : '') + '>' + t + ' →</a>').join("");
+      const head = '<div class="card svc" style="--k:var(' + s.color + ')"><div class="hd"><b title="' + esc(s.name) + '">' + s.name + '</b>';
+      if (!d) return head + '</div><div class="err" style="margin-bottom:12px">불러오지 못했어요</div><div class="links">' + links + '</div></div>';
       const daily = d.daily || [], max = Math.max(1, ...daily.map(x => x.users));
-      const bars = daily.map(x => '<i style="height:' + (x.users / max * 100) + '%" data-t="' + esc(x.day.slice(5).replace("-", ".")) + " · " + fmt(x.users) + '명"></i>').join("");
-      const newToday = daily.length ? daily[daily.length - 1].new : 0;
-      return '<div class="card svc" style="--k:var(' + s.color + ')">' +
-        '<div class="hd"><b>' + s.name + '</b><span class="live"><i class="dot' + (d.online ? "" : " off") + '"></i>지금 ' + fmt(d.online) + '명</span></div>' +
-        '<div class="nums"><div><b>' + fmt(d.today) + '</b><span>오늘</span></div><div><b>' + fmt(d.d7) + '</b><span>7일</span></div><div><b>' + fmt(d.d30) + '</b><span>30일</span></div><div><b>' + fmt(d.total) + '</b><span>누적 ' + s.unit + '</span></div></div>' +
+      const bars = daily.map(x => '<i style="height:' + (x.users / max * 100) + '%" data-t="' + esc(md(x.day) + " · " + fmt(x.users) + "명") + '"></i>').join("");
+      const lastD = daily[daily.length - 1] || {}, prev = daily[daily.length - 2];
+      const delta = prev ? (d.today || 0) - prev.users : null;
+      const dTxt = delta == null ? "" : delta === 0 ? '<em style="color:var(--mut)">어제와 같음</em>' : '<em class="' + (delta > 0 ? "up" : "down") + '">어제보다 ' + (delta > 0 ? "+" : "−") + fmt(Math.abs(delta)) + '</em>';
+      return head + '<span class="live" title="최근 10분 안에 ' + (isApp(s) ? "패널을 연" : "본") + ' 사람"><i class="dot' + (d.online ? "" : " off") + '"></i>지금 ' + fmt(d.online) + '명</span></div>' +
+        '<div class="today"><b>' + fmt(d.today) + '</b><span>오늘 ' + (isApp(s) ? "사용자" : "방문자") + '</span>' + dTxt + '</div>' +
+        '<div class="meta">신규 ' + fmt(lastD.new) + '명 · ' + (isApp(s) ? "실행 " : "열람 ") + fmt(d.todayOpens) + '회</div>' +
+        '<div class="nums"><div><b>' + fmt(d.d7) + '</b><span>7일</span></div><div><b>' + fmt(d.d30) + '</b><span>30일</span></div><div><b>' + fmt(d.total) + '</b><span>누적 ' + s.unit + '</span></div></div>' +
         '<div class="spark">' + bars + '</div>' +
-        '<div class="sub" style="margin-bottom:10px">오늘 신규 ' + fmt(newToday) + ' · 오늘 실행 ' + fmt(d.todayOpens) + '회</div>' +
+        '<div class="sparkx"><span>' + (daily.length ? md(daily[0].day) : "") + '</span><span>최고 ' + fmt(max) + '명</span><span>오늘</span></div>' +
         '<div class="links">' + links + '</div></div>';
     }).join("");
   }
 
+  /* 30일 추이 — 범례로 켜고 끄기, 가로로 훑으면 그날 값을 한꺼번에 */
   const svg = $("chart");
+  let hidden = new Set(); try { hidden = new Set(JSON.parse(localStorage.getItem(LS_HIDE) || "[]")); } catch (e) {}
+  let geo = null;
   function drawChart() {
     const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
-    const series = SVCS.filter(s => stats[s.id]).map(s => ({ s, d:stats[s.id].daily || [] }));
-    $("legend").innerHTML = series.map(x => '<span><i style="background:var(' + x.s.color + ')"></i>' + x.s.name + '</span>').join("");
-    if (!series.length) { svg.innerHTML = ""; return; }
+    const all = SVCS.filter(s => stats[s.id]);
+    $("legend").innerHTML = all.map(s => '<button type="button" data-id="' + s.id + '" aria-pressed="' + !hidden.has(s.id) + '" style="--k:var(' + s.color + ')"><i></i>' + s.name + '</button>').join("");
+    const series = all.filter(s => !hidden.has(s.id)).map(s => ({ s, d:stats[s.id].daily || [] }));
+    if (!series.length) { svg.innerHTML = '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="13" fill="var(--mut)">위에서 서비스를 하나 이상 켜 주세요</text>'; geo = null; return; }
     const n = Math.max(...series.map(x => x.d.length)), max = Math.max(1, ...series.flatMap(x => x.d.map(y => y.users)));
-    const L = 34, R = 8, T = 8, B = 22, cw = W - L - R, ch = H - T - B;
+    const L = 34, R = 10, T = 8, B = 22, cw = W - L - R, ch = H - T - B;
     const X = i => L + (n > 1 ? i / (n - 1) : 0) * cw, Y = v => T + ch - v / max * ch;
     const step = Math.pow(10, Math.floor(Math.log10(max))), ticks = [];
     for (let v = 0; v <= max; v += (max / step > 5 ? step * 2 : step)) ticks.push(v);
     let h = ticks.map(v => '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--grid)"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="var(--mut)">' + fmt(v) + '</text>').join("");
-    const d0 = series[0].d, every = W < 520 ? 10 : 5;
-    d0.forEach((x, i) => { if (i % every === 0 || i === d0.length - 1) h += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="var(--mut)">' + esc(x.day.slice(5).replace("-", ".")) + '</text>'; });
-    series.forEach(x => {
-      h += '<polyline fill="none" stroke="var(' + x.s.color + ')" stroke-width="2" stroke-linejoin="round" points="' + x.d.map((y, i) => X(i) + "," + Y(y.users)).join(" ") + '"/>';
-      h += x.d.map((y, i) => '<circle cx="' + X(i) + '" cy="' + Y(y.users) + '" r="6" fill="transparent" data-t="' + esc(x.s.name + " · " + y.day.slice(5).replace("-", ".") + " · " + fmt(y.users) + "명") + '"/>').join("");
-    });
+    const d0 = series.reduce((a, x) => x.d.length > a.length ? x.d : a, []), every = W < 520 ? 10 : 5;
+    d0.forEach((x, i) => { if ((d0.length - 1 - i) % every === 0) h += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="var(--mut)">' + esc(i === d0.length - 1 ? "오늘" : md(x.day)) + '</text>'; });
+    series.forEach(x => { h += '<polyline fill="none" stroke="var(' + x.s.color + ')" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + x.d.map((y, i) => X(i) + "," + Y(y.users)).join(" ") + '"/>'; });
+    h += '<line id="xh" y1="' + T + '" y2="' + (T + ch) + '" stroke="var(--mut)" stroke-dasharray="3 3" visibility="hidden"/>';
+    h += series.map(x => '<circle class="xp" r="4" fill="var(--card)" stroke="var(' + x.s.color + ')" stroke-width="2" visibility="hidden"/>').join("");
     svg.innerHTML = h;
+    geo = { series, n, X, Y, L, cw, d0 };
   }
   const ro = new ResizeObserver(drawChart); ro.observe(svg);
+  $("legend").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const id = b.getAttribute("data-id"); hidden.has(id) ? hidden.delete(id) : hidden.add(id);
+    try { localStorage.setItem(LS_HIDE, JSON.stringify([...hidden])); } catch (e) {}
+    drawChart();
+  });
+  function chartHover(e) {
+    if (!geo || !geo.n) return;
+    const r = svg.getBoundingClientRect(), x = e.clientX - r.left;
+    const i = Math.max(0, Math.min(geo.n - 1, Math.round((x - geo.L) / geo.cw * (geo.n - 1))));
+    const xh = $("xh"); xh.setAttribute("x1", geo.X(i)); xh.setAttribute("x2", geo.X(i)); xh.setAttribute("visibility", "visible");
+    const pts = svg.querySelectorAll(".xp"), lines = [];
+    geo.series.forEach((s, k) => {
+      const y = s.d[i]; if (!y) { pts[k].setAttribute("visibility", "hidden"); return; }
+      pts[k].setAttribute("cx", geo.X(i)); pts[k].setAttribute("cy", geo.Y(y.users)); pts[k].setAttribute("visibility", "visible");
+      lines.push("● " + s.s.name + "  " + fmt(y.users) + "명");
+    });
+    const day = geo.d0[i]; showTip((day ? (i === geo.n - 1 ? "오늘 (" + md(day.day) + ")" : md(day.day)) : "") + "\n" + lines.join("\n"), e.clientX, e.clientY);
+  }
+  function chartLeave() { if (!geo) return; const xh = $("xh"); if (xh) xh.setAttribute("visibility", "hidden"); svg.querySelectorAll(".xp").forEach(c => c.setAttribute("visibility", "hidden")); hideTip(); }
+  $("fig").addEventListener("pointermove", chartHover);
+  $("fig").addEventListener("pointerdown", chartHover);
+  $("fig").addEventListener("pointerleave", chartLeave);
 
   function renderPays() {
     const box = $("pays");
@@ -239,19 +367,22 @@
     const list = [];
     (buyers.buyers || []).forEach(b => (b.orders || []).forEach(o => list.push({ em:b.email, signed:b.signed_in, ...o })));
     list.sort((a, b) => new Date(b.paid) - new Date(a.paid));
-    if (!list.length) { box.innerHTML = '<div class="sub">아직 결제가 없어요</div>'; return; }
-    const kd = s => { const k = new Date(new Date(s).getTime() + 9 * 3600e3); return (k.getUTCMonth() + 1) + "." + k.getUTCDate() + " " + ("0" + k.getUTCHours()).slice(-2) + ":" + ("0" + k.getUTCMinutes()).slice(-2); };
+    if (!list.length) { box.innerHTML = '<div class="empty">아직 결제가 없어요</div>'; return; }
+    const kd = t => { const k = kst(t); return (k.getUTCMonth() + 1) + "." + k.getUTCDate() + " " + p2(k.getUTCHours()) + ":" + p2(k.getUTCMinutes()); };
     const mask = e => { const [a, d] = String(e || "").split("@"); return a ? a.slice(0, 3) + "***" + (d ? "@" + d : "") : "-"; };
-    box.innerHTML = list.slice(0, 8).map(o =>
-      '<div class="pay"><div class="em"><div>' + esc(mask(o.em)) + '</div><div class="sub">' + esc(kd(o.paid)) + ' · ' + esc(o.months) + '개월' + (o.applied ? '' : ' · <span class="warn">미적용</span>') + '</div></div>' +
-      '<div class="r"><b>' + fmt(o.amount) + '원</b></div></div>').join("") +
-      '<div class="links" style="margin-top:10px;--k:var(--t)"><a href="buyers.html">결제자 전체 보기 →</a></div>';
+    box.innerHTML = list.slice(0, 8).map(o => {
+      const rel = o.paid ? ago(o.paid) : "";
+      return '<div class="pay"><div class="em" style="min-width:0"><div class="em">' + esc(mask(o.em)) + (o.applied ? '' : '<span class="tag am" title="결제는 됐지만 아직 이용기간에 반영되지 않았어요 (로그인 전)">적용 대기</span>') + '</div>' +
+        '<div class="sub">' + (rel ? esc(rel) + ' · ' : '') + esc(kd(o.paid)) + ' · ' + esc(o.months) + '개월</div></div>' +
+        '<div class="r"><b>' + fmt(o.amount) + '원</b></div></div>';
+    }).join("") +
+      '<div class="links" style="margin-top:12px;--k:var(--t)"><a href="buyers.html">결제자 전체 보기 →</a></div>';
   }
 
   /* community chat (0202Transition panel) — polled every 3 s while this page is visible */
   const COLS = ["#c9a3ea","#9fd3c7","#ffc6a8","#a8c8ff","#ffb3c7","#e6d38a","#b5e48c","#f4a6a6","#7fdcef","#c9a684","#e4e4ec","#ff9f5e"];
-  let chat = [], chatLast = 0, chatT = null, chatBusy = false, chatFullAt = 0;
-  const hhmm = t => { const k = new Date(t * 1000 + 9 * 3600e3); return (k.getUTCMonth() + 1) + "." + k.getUTCDate() + " " + ("0" + k.getUTCHours()).slice(-2) + ":" + ("0" + k.getUTCMinutes()).slice(-2); };
+  let chat = [], chatLast = 0, chatBusy = false, chatFullAt = 0;
+  const hhmm = t => { const k = kst(t * 1000); return (k.getUTCMonth() + 1) + "." + k.getUTCDate() + " " + p2(k.getUTCHours()) + ":" + p2(k.getUTCMinutes()); };
   function paintChat() {
     const box = $("chatList"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     if (!chat.length) { box.innerHTML = '<div class="chatEmpty">아직 메시지가 없어요</div>'; return; }
@@ -263,10 +394,10 @@
     }).join("");
     if (atBottom || !box._seen) { box.scrollTop = box.scrollHeight; box._seen = 1; }
   }
-  async function pullChat() {
+  async function pullChat(force) {
     const k = getKey(); if (!k || chatBusy || document.hidden) return;
     chatBusy = true;
-    const full = Date.now() - chatFullAt > 60000;   // full refresh each minute (picks up hidden / reported)
+    const full = force || Date.now() - chatFullAt > 60000;   // full refresh each minute (picks up hidden / reported)
     try {
       const r = await fetch(SB_URL + "/rest/v1/rpc/t0202_admin_chat", { method:"POST", headers:{ "Content-Type":"application/json", apikey:SB_KEY, Authorization:"Bearer " + SB_KEY }, body:JSON.stringify({ p_key:k, p_after: full ? 0 : chatLast }) });
       const j = await r.json();
@@ -288,12 +419,43 @@
 
   function render() { showSurvey(); renderMoney(); renderSvcs(); renderPays(); drawChart(); pullChat(); }
 
-  const tip = $("tip");
-  document.addEventListener("mousemove", e => {
-    const t = e.target.getAttribute && e.target.getAttribute("data-t");
-    if (!t) { tip.style.display = "none"; return; }
+  /* 툴팁 — 마우스는 올리면, 터치는 누르면 */
+  const tip = $("tip"); let tipT = null;
+  function showTip(t, x, y) {
     tip.textContent = t; tip.style.display = "block";
-    tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY - 34) + "px";
+    tip.style.left = Math.max(8, Math.min(x + 12, innerWidth - tip.offsetWidth - 8)) + "px";
+    tip.style.top = Math.max(8, y - tip.offsetHeight - 10) + "px";
+    clearTimeout(tipT);
+  }
+  function hideTip() { tip.style.display = "none"; }
+  document.addEventListener("pointermove", e => {
+    if (e.target.closest && e.target.closest("#fig")) return;
+    const t = e.target.getAttribute && e.target.getAttribute("data-t");
+    t ? showTip(t, e.clientX, e.clientY) : hideTip();
+  });
+  document.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" || (e.target.closest && e.target.closest("#fig"))) return;
+    const t = e.target.getAttribute && e.target.getAttribute("data-t");
+    if (t) { showTip(t, e.clientX, e.clientY); tipT = setTimeout(hideTip, 2000); } else hideTip();
+  });
+
+  /* 상단 바 — 스크롤하면 구분선, 지금 보고 있는 섹션 표시 */
+  const navLinks = [...document.querySelectorAll("#nav a")];
+  addEventListener("scroll", () => {
+    $("bar").classList.toggle("scrolled", scrollY > 4);
+    if (scrollY < 40) navLinks.forEach((a, i) => a.classList.toggle("on", i === 0));
+  }, { passive:true });
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
+  }), { rootMargin:"-120px 0px -60% 0px" });
+  navLinks.forEach(a => { const t = document.querySelector(a.getAttribute("href")); if (t) io.observe(t); });
+  navLinks[0].classList.add("on");
+
+  $("refresh").addEventListener("click", async () => {
+    const k = getKey(); if (!k) return;
+    const b = $("refresh"); b.disabled = true; b.textContent = "…";
+    await Promise.all([load(k, true), pullChat(true)]);
+    b.disabled = false; b.innerHTML = '↻<span class="tx"> 새로고침</span>';
   });
   $("login").addEventListener("submit", e => { e.preventDefault(); const k = $("key").value.trim(); if (k) load(k); });
   $("logout").addEventListener("click", () => { setKey(null); clearTimeout(timer); showLogin(""); });

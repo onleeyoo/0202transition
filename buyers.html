@@ -170,6 +170,8 @@
   Array.prototype.forEach.call(document.querySelectorAll("#filter button"), function (b) {
     b.onclick = function () { filt = b.getAttribute("data-f"); Array.prototype.forEach.call(document.querySelectorAll("#filter button"), function (x) { x.classList.toggle("on", x === b); }); if (data) render(); };
   });
+  var qf = new URLSearchParams(location.search).get("f");
+  if (qf && /^\w+$/.test(qf) && document.querySelector('#filter button[data-f="' + qf + '"]')) document.querySelector('#filter button[data-f="' + qf + '"]').onclick();
   var k = getKey(); if (k) load(k); else showLogin("");
 })();
 </script>
