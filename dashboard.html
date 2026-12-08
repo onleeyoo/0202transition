@@ -81,6 +81,11 @@
   .cm.hid { opacity:.45; }
   .cm .flag { font-size:10px; color:var(--red); margin-left:6px; }
   .chatEmpty { color:var(--mut); font-size:13px; text-align:center; margin:auto 0; }
+  .survey { margin-top:12px; }
+  .survey .hd { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .survey .hd h2 { margin:0; }
+  .survey iframe { display:block; width:100%; height:760px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  @media (max-width:760px) { .survey iframe { height:640px; } }
 </style>
 </head>
 <body>
@@ -113,6 +118,10 @@
     <div class="card chat">
       <div class="hd"><h2>0202Transition 커뮤니티 채팅</h2><span class="live" id="chatLive"><i class="dot"></i>3초마다 새로고침</span></div>
       <div class="chatList" id="chatList"><div class="chatEmpty">불러오는 중…</div></div>
+    </div>
+    <div class="card survey">
+      <div class="hd"><h2>자동편집 컨설팅 · 사전 설문 응답</h2><div class="links" style="--k:var(--t)"><a href="https://form.0202production.com/auto-edit/admin/" target="_blank" rel="noopener">새 창으로 열기 →</a></div></div>
+      <iframe id="surveyFrame" title="사전 설문 응답" loading="lazy"></iframe>
     </div>
   </div>
 </div>
@@ -274,7 +283,10 @@
   setInterval(pullChat, 3000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pullChat(); });
 
-  function render() { renderMoney(); renderSvcs(); renderPays(); drawChart(); pullChat(); }
+  // 자동편집 사전 설문 — form.0202production.com 어드민을 그대로 띄움 (로그인은 0202 데스크 계정, 처음 한 번)
+  function showSurvey() { const f = $("surveyFrame"); if (!f.src) f.src = "https://form.0202production.com/auto-edit/admin/"; }
+
+  function render() { showSurvey(); renderMoney(); renderSvcs(); renderPays(); drawChart(); pullChat(); }
 
   const tip = $("tip");
   document.addEventListener("mousemove", e => {
